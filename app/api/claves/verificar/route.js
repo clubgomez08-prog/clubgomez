@@ -49,19 +49,6 @@ function nombreParcial(nombre) {
   return partes[1] ? `${primero} ${partes[1].charAt(0).toUpperCase()}.` : primero;
 }
 
-async function campanaActiva() {
-  try {
-    const { data } = await supabaseAdmin
-      .from("campanas")
-      .select("nombre, fecha_sorteo, loteria")
-      .eq("activa", true)
-      .maybeSingle();
-    return data || null;
-  } catch {
-    return null;
-  }
-}
-
 export async function POST(request) {
   try {
     if (supabaseMissingEnv) {
@@ -113,45 +100,80 @@ export async function POST(request) {
     const periodo = periodoDe();
     const { data: membresias } = await supabaseAdmin
       .from("membresias")
-      .select("id, plan_id, sorteo_id, claves(numero, periodo, sorteo_id)")
+      .select(
+        "id, plan_id, sorteo_id, claves(numero, periodo, sorteo_id), sorteos_rifa(id, nombre, fecha_sorteo, loteria, slug)"
+      )
       .eq("miembro_id", miembro.id)
       .eq("estado", "activa");
 
-    const grupos = (membresias || [])
-      .map((m) => ({
-        plan: getPlanById(m.plan_id).nombre,
-        numeros: (m.claves || [])
-          .filter((c) =>
-            m.sorteo_id
-              ? !c.sorteo_id || c.sorteo_id === m.sorteo_id
-              : c.periodo === periodo && !c.sorteo_id
-          )
-          .map((c) => {
-            const digits = String(c.numero ?? "").replace(/\D/g, "");
-            return digits.length >= 4 ? formatearNumero(c.numero, 4) : padClave(c.numero);
-          })
-          .sort(),
-      }))
-      .filter((g) => g.numeros.length);
+    const planNombreCache = new Map();
+    async function nombrePlan(planId) {
+      const id = String(planId || "");
+      if (planNombreCache.has(id)) return planNombreCache.get(id);
+      let nombre = getPlanById(id)?.nombre || id || "Plan";
+      if (/^[0-9a-f-]{36}$/i.test(id)) {
+        const { data: fila } = await supabaseAdmin
+          .from("sorteo_planes")
+          .select("nombre")
+          .eq("id", id)
+          .maybeSingle();
+        if (fila?.nombre) nombre = fila.nombre;
+      }
+      planNombreCache.set(id, nombre);
+      return nombre;
+    }
+
+    const grupos = [];
+    for (const m of membresias || []) {
+      const numeros = (m.claves || [])
+        .filter((c) =>
+          m.sorteo_id
+            ? !c.sorteo_id || c.sorteo_id === m.sorteo_id
+            : c.periodo === periodo && !c.sorteo_id
+        )
+        .map((c) => {
+          const digits = String(c.numero ?? "").replace(/\D/g, "");
+          return digits.length >= 4 ? formatearNumero(c.numero, 4) : padClave(c.numero);
+        })
+        .sort();
+      if (!numeros.length) continue;
+      const s = m.sorteos_rifa || null;
+      grupos.push({
+        plan: await nombrePlan(m.plan_id),
+        numeros,
+        sorteo: s
+          ? {
+              nombre: s.nombre || null,
+              fecha: s.fecha_sorteo || null,
+              loteria: s.loteria || null,
+              slug: s.slug || null,
+            }
+          : null,
+      });
+    }
 
     if (!grupos.length) {
       return NextResponse.json({ error: NO_ENCONTRADO }, { status: 404 });
     }
 
-    const campana = await campanaActiva();
+    // Un pie por sorteo distinto (Navidad 26 dic, etc.). Ya no usa la campaña vieja.
+    const sorteosUnicos = [];
+    const vistos = new Set();
+    for (const g of grupos) {
+      const key = g.sorteo?.fecha || g.sorteo?.slug || "";
+      if (!g.sorteo || !key || vistos.has(key)) continue;
+      vistos.add(key);
+      sorteosUnicos.push(g.sorteo);
+    }
 
     return NextResponse.json({
       ok: true,
       nombre: nombreParcial(miembro.nombre),
       grupos,
       total: grupos.reduce((n, g) => n + g.numeros.length, 0),
-      sorteo: campana
-        ? {
-            nombre: campana.nombre || null,
-            fecha: campana.fecha_sorteo || null,
-            loteria: campana.loteria || null,
-          }
-        : null,
+      sorteos: sorteosUnicos,
+      // Compat: primer sorteo encontrado (el de la compra, no la campaña).
+      sorteo: sorteosUnicos[0] || null,
     });
   } catch (err) {
     console.error("[claves/verificar]", err);

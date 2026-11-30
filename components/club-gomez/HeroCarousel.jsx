@@ -4,13 +4,38 @@ import CtaButton from "./CtaButton";
 import { lanzarConfeti } from "@/lib/club-gomez/confeti";
 import { CAMPANA_LANDING_DEFAULT, partirEfectivo } from "@/lib/club-gomez/campana-landing";
 import { scrollToId } from "./hooks";
+import { irASuscribir } from "@/lib/club-gomez/flujo-suscripcion";
+import { trackInitiateCheckoutThenGo } from "@/lib/club-gomez/meta-pixel";
+import { getPlanById } from "@/lib/club-gomez/planes";
 
-export default function HeroCarousel({ campana = CAMPANA_LANDING_DEFAULT }) {
+export default function HeroCarousel({
+  campana = CAMPANA_LANDING_DEFAULT,
+  planEconomicoId = null,
+  sorteoSlug = "",
+  cerrado = false,
+}) {
   const efectivo = partirEfectivo(campana.heroEfectivo);
   const esNavidad = String(campana.heroImgPc || "").includes("hero-navidad");
 
   function irAParticipar() {
     lanzarConfeti();
+    if (cerrado) {
+      window.setTimeout(() => scrollToId("destacado-club"), 180);
+      return;
+    }
+    if (planEconomicoId) {
+      const planMeta = getPlanById(planEconomicoId) || {
+        id: planEconomicoId,
+        nombre: "Plan",
+        precio: 0,
+      };
+      window.setTimeout(() => {
+        trackInitiateCheckoutThenGo(planMeta, () => {
+          irASuscribir({ planId: planEconomicoId, sorteoSlug });
+        });
+      }, 180);
+      return;
+    }
     window.setTimeout(() => scrollToId("destacado-club"), 180);
   }
   return (

@@ -4,17 +4,6 @@ import { useState } from "react";
 import { useReveal } from "./hooks";
 import styles from "./VerMisClaves.module.css";
 
-const MESES = [
-  "enero", "febrero", "marzo", "abril", "mayo", "junio",
-  "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre",
-];
-
-function fechaSorteoTexto(fecha) {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(fecha || ""));
-  if (!m) return "";
-  return `${Number(m[3])} de ${MESES[Number(m[2]) - 1]}`;
-}
-
 export default function VerMisClaves() {
   const { ref, className } = useReveal();
   const [abierto, setAbierto] = useState(false);
@@ -52,8 +41,6 @@ export default function VerMisClaves() {
       setCargando(false);
     }
   }
-
-  const fecha = fechaSorteoTexto(resultado?.sorteo?.fecha);
 
   return (
     <section id="ver-mis-claves" ref={ref} className={`${styles.section} ${className}`}>
@@ -119,15 +106,6 @@ export default function VerMisClaves() {
                 </div>
               </div>
             ))}
-            {(fecha || resultado.sorteo?.loteria) && (
-              <p className={styles.sorteo}>
-                Juegas{fecha ? ` el ${fecha}` : ""}
-                {resultado.sorteo?.loteria ? ` con la ${resultado.sorteo.loteria}` : ""}{" "}
-                ({resultado.grupos.some((g) => g.numeros.some((n) => String(n).length >= 4))
-                  ? "las 4 cifras"
-                  : "últimas 3 cifras"}).
-              </p>
-            )}
           </div>
         )}
       </div>

@@ -34,6 +34,13 @@ export default function HomePage({
   bendecidosVendidos = null,
 }) {
   const esSorteo = Boolean(preview || sorteoSlug);
+  const planEconomico =
+    Array.isArray(planes) && planes.length
+      ? planes.reduce((mejor, p) =>
+          Number(p?.precio) < Number(mejor?.precio) ? p : mejor
+        )
+      : null;
+  const planEconomicoId = planEconomico?.id || null;
 
   useEffect(() => {
     if (preview) return;
@@ -43,9 +50,18 @@ export default function HomePage({
   return (
     <div className="cg-home" style={tema || undefined}>
       <AmbientBg />
-      <Header />
+      <Header
+        planEconomicoId={planEconomicoId}
+        sorteoSlug={sorteoSlug}
+        cerrado={cerrado}
+      />
       <main className="cg-home__main">
-        <HeroCarousel campana={campana} />
+        <HeroCarousel
+          campana={campana}
+          planEconomicoId={planEconomicoId}
+          sorteoSlug={sorteoSlug}
+          cerrado={cerrado}
+        />
         {sorteoSlug === "navidad" ? (
           <BendecidosPublico vendidos={bendecidosVendidos || []} />
         ) : null}

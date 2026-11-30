@@ -7,6 +7,9 @@ import { usePathname } from "next/navigation";
 import { scrollToId } from "./hooks";
 import CtaButton from "./CtaButton";
 import { SHOW_BENEFICIOS_DEL_MES } from "./BeneficiosDelMes";
+import { irASuscribir } from "@/lib/club-gomez/flujo-suscripcion";
+import { trackInitiateCheckoutThenGo } from "@/lib/club-gomez/meta-pixel";
+import { getPlanById } from "@/lib/club-gomez/planes";
 
 const NAV = [
   { id: "ver-mis-claves", label: "Mis claves", href: "/#ver-mis-claves" },
@@ -17,7 +20,16 @@ const NAV = [
   { id: "membresias", label: "Membresías", href: "/#membresias" },
 ];
 
-export default function Header() {
+/** Menú móvil: solo lo esencial. */
+const NAV_MOVIL = [
+  { id: "ver-mis-claves", label: "Ver mis claves", href: "/#ver-mis-claves" },
+];
+
+export default function Header({
+  planEconomicoId = null,
+  sorteoSlug = "",
+  cerrado = false,
+}) {
   const pathname = usePathname();
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -60,6 +72,26 @@ export default function Header() {
     if (item.href.startsWith("/#")) {
       goHomeSection(item.id);
     }
+  }
+
+  function irACompraEconomica() {
+    setMenuOpen(false);
+    if (cerrado) {
+      goHomeSection("membresias");
+      return;
+    }
+    if (planEconomicoId) {
+      const planMeta = getPlanById(planEconomicoId) || {
+        id: planEconomicoId,
+        nombre: "Plan",
+        precio: 0,
+      };
+      trackInitiateCheckoutThenGo(planMeta, () => {
+        irASuscribir({ planId: planEconomicoId, sorteoSlug });
+      });
+      return;
+    }
+    goHomeSection("membresias");
   }
 
   return (
@@ -283,88 +315,29 @@ export default function Header() {
                 ×
               </button>
             </div>
-            {NAV.map((item) => {
-              if (item.href === "/") {
-                return (
-                  <Link
-                    key={item.id}
-                    href={item.href}
-                    onClick={() => setMenuOpen(false)}
-                    style={{
-                      textAlign: "left",
-                      background: "rgba(255,255,255,0.04)",
-                      border: "1px solid rgba(255,255,255,0.08)",
-                      borderRadius: 12,
-                      padding: "14px 16px",
-                      color: "#fff",
-                      fontWeight: 700,
-                      fontSize: 15,
-                      fontFamily: "Poppins, sans-serif",
-                      textDecoration: "none",
-                    }}
-                  >
-                    {item.label}
-                  </Link>
-                );
-              }
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => handleNav(item)}
-                  style={{
-                    textAlign: "left",
-                    background: "rgba(255,255,255,0.04)",
-                    border: "1px solid rgba(255,255,255,0.08)",
-                    borderRadius: 12,
-                    padding: "14px 16px",
-                    color: "#fff",
-                    fontWeight: 700,
-                    fontSize: 15,
-                    cursor: "pointer",
-                    fontFamily: "Poppins, sans-serif",
-                  }}
-                >
-                  {item.label}
-                </button>
-              );
-            })}
-            <div style={{ marginTop: "auto", display: "flex", flexDirection: "column", gap: 10 }}>
-              <a
-                href="/miembro/login"
+            {NAV_MOVIL.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => handleNav(item)}
                 style={{
-                  textAlign: "center",
+                  textAlign: "left",
+                  background: "rgba(255,255,255,0.04)",
+                  border: "1px solid rgba(255,255,255,0.08)",
+                  borderRadius: 12,
+                  padding: "14px 16px",
                   color: "#fff",
-                  textDecoration: "none",
-                  padding: "12px",
-                  borderRadius: 999,
-                  border: "1px solid rgba(255,255,255,0.2)",
-                  fontWeight: 600,
-                  fontSize: 14,
-                }}
-              >
-                Inicia sesión
-              </a>
-              <a
-                href="/miembro/registro"
-                style={{
-                  textAlign: "center",
-                  color: "#050607",
-                  textDecoration: "none",
-                  padding: "12px",
-                  borderRadius: 999,
-                  background: "#B8E351",
                   fontWeight: 700,
-                  fontSize: 14,
+                  fontSize: 15,
+                  cursor: "pointer",
+                  fontFamily: "Poppins, sans-serif",
                 }}
               >
-                Registrarse
-              </a>
-              <CtaButton
-                onClick={() => goHomeSection("membresias")}
-                animate={false}
-                requireAuth
-              >
+                {item.label}
+              </button>
+            ))}
+            <div style={{ marginTop: "auto", display: "flex", flexDirection: "column", gap: 10 }}>
+              <CtaButton onClick={irACompraEconomica} animate={false}>
                 ¡Suscribirme!
               </CtaButton>
             </div>
