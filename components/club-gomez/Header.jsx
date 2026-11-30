@@ -6,22 +6,12 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { scrollToId } from "./hooks";
 import CtaButton from "./CtaButton";
-import { SHOW_BENEFICIOS_DEL_MES } from "./BeneficiosDelMes";
 import { irASuscribir } from "@/lib/club-gomez/flujo-suscripcion";
 import { trackInitiateCheckoutThenGo } from "@/lib/club-gomez/meta-pixel";
 import { getPlanById } from "@/lib/club-gomez/planes";
 
-const NAV = [
-  { id: "ver-mis-claves", label: "Mis claves", href: "/#ver-mis-claves" },
-  SHOW_BENEFICIOS_DEL_MES
-    ? { id: "beneficios-mes", label: "Beneficios", href: "/#beneficios-mes" }
-    : { id: "destacado-club", label: "Beneficios", href: "/#destacado-club" },
-  { id: "como-funciona", label: "¿Cómo funciona?", href: "/#como-funciona" },
-  { id: "membresias", label: "Membresías", href: "/#membresias" },
-];
-
-/** Menú móvil: solo lo esencial. */
-const NAV_MOVIL = [
+/** Solo Ver mis claves (PC y menú móvil). */
+const NAV_SIMPLE = [
   { id: "ver-mis-claves", label: "Ver mis claves", href: "/#ver-mis-claves" },
 ];
 
@@ -34,9 +24,7 @@ export default function Header({
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [isDesktop, setIsDesktop] = useState(false);
-  const onHome = pathname === "/";
   const sinFiltro = pathname === "/navidad";
-  const onBeneficiosPage = pathname?.startsWith("/beneficios");
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24);
@@ -151,88 +139,31 @@ export default function Header({
 
           {isDesktop && (
             <nav style={{ display: "flex", alignItems: "center", gap: 4 }}>
-              {NAV.map((item) => {
-                const active = onHome && !onBeneficiosPage && item.href === "/";
-                const commonStyle = {
-                  background: "none",
-                  border: "none",
-                  color: active ? "#B8E351" : "rgba(255,255,255,0.92)",
-                  fontSize: 12,
-                  fontWeight: 600,
-                  padding: "6px 10px",
-                  cursor: "pointer",
-                  fontFamily: "Poppins, sans-serif",
-                  borderRadius: 8,
-                  textDecoration: active ? "underline" : "none",
-                  textUnderlineOffset: 6,
-                  textDecorationColor: "#B8E351",
-                  textShadow: "0 1px 10px rgba(0,0,0,0.65)",
-                };
-
-                if (item.href === "/") {
-                  return (
-                    <Link
-                      key={item.id}
-                      href={item.href}
-                      style={commonStyle}
-                      onClick={() => handleNav(item)}
-                    >
-                      {item.label}
-                    </Link>
-                  );
-                }
-
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => handleNav(item)}
-                    style={commonStyle}
-                  >
-                    {item.label}
-                  </button>
-                );
-              })}
+              {NAV_SIMPLE.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => handleNav(item)}
+                  style={{
+                    background: "none",
+                    border: "none",
+                    color: "rgba(255,255,255,0.92)",
+                    fontSize: 12,
+                    fontWeight: 600,
+                    padding: "6px 10px",
+                    cursor: "pointer",
+                    fontFamily: "Poppins, sans-serif",
+                    borderRadius: 8,
+                    textShadow: "0 1px 10px rgba(0,0,0,0.65)",
+                  }}
+                >
+                  {item.label}
+                </button>
+              ))}
             </nav>
           )}
 
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-            {isDesktop && (
-              <>
-                <a
-                  href="/miembro/login"
-                  style={{
-                    display: "inline-flex",
-                    color: "#fff",
-                    fontSize: 12,
-                    fontWeight: 600,
-                    textDecoration: "none",
-                    padding: "6px 12px",
-                    borderRadius: 999,
-                    border: "1px solid rgba(255,255,255,0.2)",
-                    fontFamily: "Poppins, sans-serif",
-                  }}
-                >
-                  Inicia sesión
-                </a>
-                <a
-                  href="/miembro/registro"
-                  style={{
-                    display: "inline-flex",
-                    color: "#050607",
-                    fontSize: 12,
-                    fontWeight: 700,
-                    textDecoration: "none",
-                    padding: "6px 14px",
-                    borderRadius: 999,
-                    background: "#B8E351",
-                    fontFamily: "Poppins, sans-serif",
-                  }}
-                >
-                  Registrarse
-                </a>
-              </>
-            )}
             {!isDesktop && (
               <button
                 type="button"
@@ -315,7 +246,7 @@ export default function Header({
                 ×
               </button>
             </div>
-            {NAV_MOVIL.map((item) => (
+            {NAV_SIMPLE.map((item) => (
               <button
                 key={item.id}
                 type="button"
